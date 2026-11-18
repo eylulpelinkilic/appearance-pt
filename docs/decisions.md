@@ -51,6 +51,46 @@ changes):
 - **CPU test.** `tests/test_exp3.py` runs A, B, C and the report end to end on top of Experiment 2's own synthetic
   end-to-end run.
 
+### E3 results, Runs A and B (Kaggle T4, notebook 1 full run, finished 2026-11-18 06:27 UTC)
+(The first attempt failed in the clone cell: the GitHub token had expired. A new token in Kaggle Secrets fixed it.)
+- **Run A, all checks passed.**
+  - **Reproduction:** on 50 val scenes, A1′ − A1 = −0.0024 at top-1 (tolerance 0.0231) and −0.0008 at top-3 (tolerance
+    0.2150). 0.008 % of top-1 counts moved, and the tile counts match.
+  - **Other checks:** the head is from step 24,000 of 24,000; widths 1232, 1024 and 2256; the image-free check passed.
+    The run took 22.3 min (peak GPU 11.6 GB).
+
+  | Row | Top-1 | Top-3 | vs frozen Sonata, top-1 | Recovered top-1 · top-3 | LR |
+  |---|---|---|---|---|---|
+  | A1 f(p) (Experiment 2) | 32.75 ± 0.02 | 60.91 | +1.91 [+0.83, +3.38] | 19 · 42 % | 3e-4 |
+  | A2 h(f(p)) | 33.60 ± 0.02 | 59.40 | +2.77 [+0.87, +4.07] | 28 · 32 % | 3e-3 |
+  | A3 [f(p), h(f(p))] | 33.88 ± 0.05 | 61.27 | +3.05 [+1.75, +4.42] | 31 · 45 % | 3e-4 (grid edge) |
+
+  - A2 − A1: +0.85 [−0.75, +1.52] at top-1 (P ≤ 0: 0.26) and −1.52 [−3.05, +0.25] at top-3.
+  - A3 − A1: +1.14 [+0.37, +1.56] at top-1 (P ≤ 0: 0.001) and +0.36 [−0.58, +1.39] at top-3.
+  - **Decision A (pre-registered rule): supported**, through A3.
+  - **Caveats:**
+    - h is a nonlinear function of f, so a linear probe on [f, h] amounts to a probe with a fixed nonlinear
+      feature, and with 2256 instead of 1232 dimensions. Whether h's gain needs the student's continued training, or
+      whether a DINO-predicting head on frozen Sonata would give the same, is not tested. The control would be a
+      probe on [f_sonata, h_B2(f_sonata)], with the head retrained from train data only. It is proposed, not run.
+    - A3's learning rate is the edge of the grid.
+    - There is one student training seed, and the difference is about 1 mIoU.
+- **Run B, all checks passed.**
+  - **Checks:** observations mean vs `lift()` 0.0; re-projection 6.1e-5 px; no probe module imported.
+  - **Run:** 25.5 min; val observations 7.65 GB.
+  - **B2 head:** plateaued after 30 epochs (3,000 steps), at a train loss of 0.1148.
+  - **B1, student:** train 0.8426, val 0.7798, gap +0.0628 [+0.0470, +0.0779].
+  - **B2, head on frozen Sonata:** train 0.8539, val 0.7415, gap +0.1124 [+0.0928, +0.1316].
+  - **Gap difference** (student − B2): −0.0496 [−0.0568, −0.0436].
+  - **Decision B (pre-registered rule): no sign that continued training fitted the train scenes.** The student's
+    gap is smaller than B2's, and it matches the targets better on val scenes (0.780 vs 0.742).
+  - **B3** = cos(t_attn, t_mean): val 0.9887 (5th percentile 0.9569); train 0.9893. The attention target is almost
+    the uniform average.
+  - **By camera count** (val, B1): 0.622 with 1 camera (36,447 points), 0.717 with 2 (46,411) and 0.801 with ≥ 3
+    (417,100).
+  - **Crops:** on train crops at points with ≥ 3 cameras, B1 is 0.868, i.e. 1 − cos = 0.132, against the final
+    training loss of 0.134. Whole scenes and crops agree on the same points (0.848 vs 0.850).
+
 ### E3 smoke runs (Kaggle T4, notebook 1, 2026-11-12 11:36–11:46 UTC)
 - **Run A: one check failed. Recomputed f(p) did not reproduce Experiment 2's counts exactly.** On the first val scene,
   Experiment 2's saved probes on today's f(p) gave confusion counts up to 58 apart from Experiment 2's in one cell.

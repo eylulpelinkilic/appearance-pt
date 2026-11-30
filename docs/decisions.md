@@ -91,6 +91,29 @@ changes):
   - **Crops:** on train crops at points with ≥ 3 cameras, B1 is 0.868, i.e. 1 − cos = 0.132, against the final
     training loss of 0.134. Whole scenes and crops agree on the same points (0.848 vs 0.850).
 
+### E3 Run C smoke run (Kaggle T4, notebook 2 imported into the pinned `pilot_03_probes`, 2026-11-30 17:02–17:12 UTC)
+- **Earlier attempts:**
+  - 2026-11-18 14:35: stopped in 0.2 min because Experiment 2's full run (notebook `exp2_cross_attention`) was not
+    attached as an input.
+  - Before that, the clone failed: the GitHub token had expired and was replaced.
+- **C1, all pre-training checks passed:**
+  - the configuration diff with the attention student is `['target']`;
+  - t_mean vs `lift()` on scene 00a231a370 (2,048 points): max |diff| 4.2e-3, relative 4.8e-4 (tolerance 5e-3), min
+    cosine 0.9999998;
+  - the first update changed `enc.enc4.block2.mlp.0.fc2.bias`, with encoder gradient norm 0.307.
+- **cos(t_attn, t_mean) on Experiment 2's 409,600 training targets** (computed on the full store, so already final):
+  - mean 0.9891, 5th percentile 0.9625;
+  - by camera count: 0.981 (3 cameras), 0.986 (4–5), 0.991 (≥ 6).
+- **Training speed:** 0.321 s per step (Experiment 2: 0.301). The smoke loss reads "0.9028 → 0.9028" only because
+  with 12 steps, the first-50 and last-50 averages cover the same steps.
+- **C2:** the image-free check passed, and the run took 1.2 min. Its rows are not results: the smoke probe recipe
+  against A1's full-recipe row. C1 at 8.51 matches Experiment 2's smoke student (8.37). A2 and A3 were skipped, as
+  intended: notebook 1's attached output is a full run.
+- **Full-run estimate:** about 3.5 h in total.
+  - Training: 2.61 h × 0.321/0.301 ≈ 2.8 h.
+  - C1 targets and checks: about 0.1 h.
+  - C2 evaluation with three probe configurations: about 0.5 h.
+
 ### E3 smoke runs (Kaggle T4, notebook 1, 2026-11-12 11:36–11:46 UTC)
 - **Run A: one check failed. Recomputed f(p) did not reproduce Experiment 2's counts exactly.** On the first val scene,
   Experiment 2's saved probes on today's f(p) gave confusion counts up to 58 apart from Experiment 2's in one cell.

@@ -5,6 +5,43 @@ Newest first. Each entry: what was decided, why, and what was verified (and how)
 
 ---
 
+## 2026-12-01 — Experiment 4: which loss carries image information into a point-only encoder?
+
+### E4. Design (user approved 2026-12-01; Claude doc "Deney 4 tasarımı"; code `experiments/Experiment4_ObjectiveComparison/`)
+- **Question:** at Experiment 2's budget, which loss best carries the image information into Sonata's own features f(p)?
+- **Setting:** Experiment 2's trainer and data. The target is the uniform camera average: Run C found no evidence that
+  learned attention matters.
+- **Arms** (each differs from the previous by one planned change, checked in code):
+  - **B0:** Experiment 3's C1, the MLP head with a cosine loss. Seed 0 is reused; seed 1 is trained here.
+  - **L:** a linear head and a mean-centred cosine (H1).
+  - **CL:** L plus block masking (H2). This is the "light" Concerto chosen by the user on 2026-12-01: Concerto's 2D
+    loss form without its 3D self-distillation, which would cost 3–4× the compute.
+  - **MG:** CL with the loss on masked points only.
+  - **K:** symmetric InfoNCE (H3).
+- **Masking:** verified in Pointcept's Sonata and Concerto code (`sonata_v1m1_base.py` `generate_mask`; Concerto
+  large-base config `mask_size` 0.1→0.4, `mask_ratio` 0.3→0.7, warm-up 5 %; Sonata's `Embedding` supports a mask
+  token). The token is built with `custom_config mask_token=True` and loaded non-strictly. The student is saved
+  without the token, so the plain-Sonata evaluation loads it unchanged.
+- **Decision rules** (in `config.json` before any full run):
+  - Main measure: probe on f(p) alone.
+  - Round 1: seed 0 for every arm. The best two, and B0, get seed 1.
+  - "Better" needs the interval above 0 at both seeds and a mean difference larger than both arms' seed-to-seed
+    differences.
+  - Success: a recovered share above 31 % at both seeds.
+- **Sessions** (not a protocol change; README "session plan"):
+  - Only a few Kaggle notebooks carry the pinned October image, and a notebook's output keeps only its latest version.
+  - So two runs share a session (about 6.3 h), and sessions alternate between the user's renamed `pilot_01_encoders`
+    (P) and `pilot_03_probes` (Q).
+  - Step 0 copies earlier sessions' finished runs, and B0 seed 0 from Experiment 3, into each new output.
+  - Total about 22 GPU-hours plus a 45-minute smoke run.
+- **CPU tests:** `tests/test_exp4.py` checks:
+  - block masking keeps whole cells, at the planned share;
+  - the losses: invariance to a constant shift; InfoNCE ≈ ln(n) with flat logits;
+  - the planned differences between arms;
+  - the decision rules on synthetic runs (round 1 → final; better, worse and none verdicts);
+  - steps 0–3 end to end on Experiments 2 and 3's synthetic outputs, including a second session that carries the
+    first one's runs.
+
 ## 2026-11-12 — Experiment 3: diagnostics for the Experiment 2 student
 
 ### E3. Design (user specification, 2026-11-12; defaults agreed by the user; code `experiments/Experiment3_DistillationDiagnostics/`)

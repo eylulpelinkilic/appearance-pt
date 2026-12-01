@@ -27,6 +27,11 @@ Room", 3DV 2026) is related work only.
   pinned `pilot_01_encoders` (A+B, since renamed by the user) and `pilot_03_probes` (C); Experiment 2's full run is the
   Kaggle notebook `exp2_cross_attention`. Outputs are under `/kaggle/working/Experiment3_DistillationDiagnostics/`;
   the report is `reports/distillation_diagnostics_report.pdf`.
+- **Experiment 4, design approved 2026-12-01** (`experiments/Experiment4_ObjectiveComparison/`, decisions.md E4):
+  four losses (L linear head, CL Concerto-style masking, MG masked-only, K contrastive) at Experiment 2's budget against
+  B0 = Experiment 3's uniform-teacher student; decision rules in its `config.json`. Sessions alternate between the
+  pinned notebooks P (renamed `pilot_01_encoders`) and Q (`pilot_03_probes`); step 0 carries runs forward (README).
+  Every full session is over 2 h: ask first.
 - **Next phase (planned, do NOT start without the user):** continued pretraining from Sonata weights
   on ScanNet++ under a fixed GPU budget, comparing Concerto's cross-modal objective (control) with
   new objectives (likely higher-resolution cross-modal prediction using ScanNet++'s DSLR images and
@@ -83,6 +88,8 @@ Room", 3DV 2026) is related work only.
   and record the student choice) and before the full run.
 - **Experiment 3** (`experiments/Experiment3_DistillationDiagnostics/README.md`): stop after each smoke run and
   before Run C's full run (> 2 h).
+- **Experiment 4** (`experiments/Experiment4_ObjectiveComparison/README.md`): stop after the smoke run, before each
+  full session, and after round 1 (report the two arms that get seed 1).
 - **Pretraining phase**: planned after the pilot (see Project); not specified yet.
 - **Postponed** (supervised; only if the user brings them back): M3 reduced training protocol and
   M4 PTv3 baseline. **Dropped:** the DITR reproduction (old M5–M6, baseline B).

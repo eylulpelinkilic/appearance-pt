@@ -123,6 +123,44 @@ for p in sorted(pathlib.Path("/kaggle/working/Experiment3_DistillationDiagnostic
     print(f"{p}  {p.stat().st_size / 1e6:.2f} MB")
 '''
 
+EXP4_PATH = '''\
+# Experiment 4 imports the encoder packages (pinned submodules), our src/, and Experiments 1-3's modules (unchanged)
+EXP4_PYTHONPATH = {"PYTHONPATH": ":".join(f"{CODE_DIR}/{p}" for p in ("src", "third_party/utonia", "third_party/sonata",
+                                                                     "third_party/concerto", "experiments/Experiment1_Concatenation",
+                                                                     "experiments/Experiment2_CrossAttention",
+                                                                     "experiments/Experiment3_DistillationDiagnostics"))}
+'''
+
+EXP4_RUN = '''\
+# "smoke" first: every arm for a few steps, all checks. "full": the runs of THIS session (README: session plan)
+RUN = "smoke"
+SESSION_RUNS = [("L", 0), ("CL", 0)]  # full only. Session 2: [("MG", 0), ("K", 0)]. Session 3: the two arms the round-1 report names, seed 1, and ("B0", 1)
+RUNS = [("B0", 1), ("L", 0), ("CL", 0), ("MG", 0), ("K", 0)] if RUN == "smoke" else SESSION_RUNS
+print(f"{RUN}: {RUNS}")
+'''
+
+EXP4_LOOP = '''\
+# train and evaluate each run of this session; a failed run is reported and the next one still runs
+failed = []
+for arm, seed in RUNS:
+    try:
+        run_logged([sys.executable, "-u", "experiments/Experiment4_ObjectiveComparison/step1_train.py", "--mode", RUN, "--arm", arm,
+                    "--seed", str(seed)], f"/kaggle/working/logs/exp4_train_{arm}_s{seed}.log", cwd=CODE_DIR, extra_env=EXP4_PYTHONPATH)
+        run_logged([sys.executable, "-u", "experiments/Experiment4_ObjectiveComparison/step2_evaluate.py", "--mode", RUN, "--arm", arm,
+                    "--seed", str(seed), "--pilot", PILOT], f"/kaggle/working/logs/exp4_eval_{arm}_s{seed}.log", cwd=CODE_DIR,
+                   extra_env=EXP4_PYTHONPATH)
+    except RuntimeError as e:
+        failed.append((arm, seed))
+        print(f"!! {arm} seed {seed}: {e}; going on with the next run")
+print(f"failed runs: {failed or 'none'}")
+'''
+
+EXP4_OUTPUTS = '''\
+# what this session produced (download /kaggle/working/Experiment4_ObjectiveComparison/reports from the Output tab)
+for p in sorted(pathlib.Path("/kaggle/working/Experiment4_ObjectiveComparison/reports").glob("*")):
+    print(f"{p}  {p.stat().st_size / 1e6:.2f} MB")
+'''
+
 SHOW_IMAGES = '''\
 # the images (ScanNet++-derived: they stay in this private notebook)
 from IPython.display import Image as ShowImage, display
@@ -152,6 +190,10 @@ SETTINGS = {
     "exp3resume": "**Input (only to resume an interrupted run):** this notebook's own earlier output of the same mode",
     "exp3ab": "**Input:** the output of the Experiment 3 A+B notebook (`exp3_ab_diagnostics`, same RUN mode): Run A's "
               "confusion matrices give the A2/A3 comparisons, and the report then covers all three runs",
+    "exp3c": "**Input (session 1, and the smoke run):** the output of `pilot_03_probes`, where Experiment 3's Run C ran in full: "
+             "B0 seed 0 is copied from it",
+    "exp4prev": "**Input (sessions 2 and 3):** the latest output of the OTHER Experiment 4 notebook: its finished runs (and an "
+                "unfinished student, to resume) are carried forward",
     "coretrain": "**Inputs (optional, for the vertex-order check):** private datasets `scannetpp-core-train-a` and "
                  "`scannetpp-core-train-b`",
     "internet": "**Internet:** on",
@@ -605,6 +647,34 @@ def build() -> dict[str, dict]:
             run_step("experiments/Experiment3_DistillationDiagnostics/step_report.py", ', "--mode", RUN', "exp3_report.log",
                      env="EXP3_PYTHONPATH"),
             code(EXP3_OUTPUTS),
+        ]),
+        "experiments/Experiment4_ObjectiveComparison/notebooks/exp4_objectives.ipynb": notebook([
+            header(
+                "Experiment 4 · Which loss carries image information into a point-only encoder?",
+                "Four objectives at Experiment 2's budget, each continued training of Sonata on the uniform camera average: "
+                "**L** a linear head, **CL** Concerto-style (linear head + block masking), **MG** loss on masked points only, "
+                "**K** contrastive; against **B0**, Experiment 3's uniform-teacher student. Per run: **step 1** training (about "
+                "2.7 h), **step 2** evaluation on the pilot's terms (about 25 min); **step 0** first gathers earlier sessions' "
+                "runs, **step 3** last writes the report with the pre-registered rules. Import this notebook into a pinned "
+                "notebook (README: session plan). Set RUN, and for full runs SESSION_RUNS, below.",
+                ["gpu", "internet", "github", "pin", "wheels", "coreall", "pilot5", "exp2full", "exp3c", "exp4prev"],
+                "Save Version → Save & Run All (Commit). Smoke: about 1 h. Full: about 6.3 h for two runs, 9.5 h for three "
+                "(needs the user's go-ahead: > 2 h).",
+                "the SUMMARY blocks of step 0, of steps 1 and 2 for every run, and of step 3 (logs: /kaggle/working/logs/exp4_*.log).",
+            ),
+            code(CONFIG),
+            code(CLONE),
+            code(EXP4_PATH),
+            code(EXP4_RUN),
+            code(EXP2_FIND_PILOT),
+            run_step("scripts/setup/install_env.py", "", "exp4_install.log"),
+            code(EXP3_PIP.replace("exp3_pip", "exp4_pip")),
+            run_step("experiments/Experiment4_ObjectiveComparison/step0_collect.py", ', "--mode", RUN', "exp4_step0.log",
+                     env="EXP4_PYTHONPATH"),
+            code(EXP4_LOOP),
+            run_step("experiments/Experiment4_ObjectiveComparison/step3_report.py", ', "--mode", RUN', "exp4_report.log",
+                     env="EXP4_PYTHONPATH"),
+            code(EXP4_OUTPUTS),
         ]),
     }
 

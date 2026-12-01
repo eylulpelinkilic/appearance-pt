@@ -209,7 +209,8 @@ def build(m: dict, cfg: dict, out_dir: Path) -> Path:
     rows = {}
     for s in (A, C):
         if s:
-            rows.update(s["rows"])
+            for k, r in s["rows"].items():  # Run C repeats A1-A3 without their learning rates: keep Run A's
+                rows[k] = {**rows.get(k, {}), **r}
     rules = cfg["decision_rules"]
     bx = ParagraphStyle("bh", parent=boxtext, fontName="Sans-Bold", fontSize=9.6, spaceAfter=5)
 
@@ -267,7 +268,7 @@ def build(m: dict, cfg: dict, out_dir: Path) -> Path:
                           "—" if not d else f"{s2(d['diff'])} [{s2(d['lo'])}, {s2(d['hi'])}]",
                           f"{100 * r['recovered_top1']:.0f} · {100 * r['recovered_top3']:.0f} %", f"{r.get('lr') or '—'}",
                           esc(r["provenance"])])
-        add(captioned(table(trows, [3.4 * cm, 2.1 * cm, 2.0 * cm, 1.1 * cm, 2.7 * cm, 1.8 * cm, 1.0 * cm, 2.5 * cm], right=(2, 3, 4, 5, 6)),
+        add(captioned(table(trows, [3.4 * cm, 2.1 * cm, 2.0 * cm, 1.1 * cm, 2.7 * cm, 1.8 * cm, 1.3 * cm, 2.2 * cm], right=(2, 3, 4, 5, 6)),
                       "<b>Table 1.</b> Official ScanNet++ val results (%, mean ± standard deviation over the probe seeds); recovered: "
                       "the share of the concatenation gain (Sonata + DINOv2 − Sonata) at top-1 and top-3; LR: the probe learning "
                       "rate chosen by the recipe (A1's from Experiment 2)."))

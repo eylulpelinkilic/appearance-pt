@@ -51,6 +51,34 @@ changes):
 - **CPU test.** `tests/test_exp3.py` runs A, B, C and the report end to end on top of Experiment 2's own synthetic
   end-to-end run.
 
+### E3 results, Run C, and Experiment 3's conclusion (Kaggle T4, notebook 2 full run, finished 2026-11-30 21:07 UTC; report status "final")
+- **C1 training, all checks passed.**
+  - The configuration diff is `['target']`.
+  - t_mean vs `lift()` on 2 scenes: relative difference ≤ 4.8e-4, minimum cosine 0.9999998.
+  - The first update changed an encoder parameter (gradient norm 0.307).
+  - 24,000 steps at 0.296 s per step, 2.63 h; loss 0.6697 → 0.1347. Experiment 2's student: 0.6752 → 0.1342 in 2.61 h.
+  - cos(t_attn, t_mean) on the 409,600 targets: 0.9891.
+- **C2 evaluation:** image-free check passed; 23.9 min.
+
+  | Row | Top-1 | Top-3 | vs frozen Sonata, top-1 | Recovered top-1 · top-3 | Uniform − attention, top-1 [95 %] | Top-3 [95 %] |
+  |---|---|---|---|---|---|---|
+  | C1 f(p) | 32.62 ± 0.04 | 60.25 | +1.79 [+0.58, +3.28] | 18 · 38 % | −0.13 [−1.11, +0.76] (vs A1) | −0.67 [−1.94, +1.29] |
+  | C2 h(f(p)) | 33.27 ± 0.01 | 57.92 | +2.44 [+0.88, +3.82] | 25 · 21 % | −0.32 [−1.04, +0.80] (vs A2) | −1.48 [−2.87, +0.30] |
+  | C3 [f(p), h(f(p))] | 33.51 ± 0.07 | 60.44 | +2.68 [+1.32, +4.37] | 27 · 39 % | −0.38 [−1.36, +0.87] (vs A3) | −0.83 [−2.06, +1.17] |
+
+- **Decision C (pre-registered rule): no evidence that learned attention matters.** All three differences are under
+  1 mIoU and their intervals include 0, so this is not a claim of equivalence. The uniform student is slightly behind
+  in every row; the largest gap is −0.38 at top-1 and −1.48 at top-3, none of them resolved.
+- **Run A's pattern recurs in the second student.** C3 − C1 = +0.89 at top-1, against A3 − A1 = +1.14. For C3 − C1
+  only the point estimate is available, since no paired interval was computed.
+- **Training noise, a rough indication only.** The two students differ only by targets that are 0.989 alike, and
+  their rows lie 0.1–0.4 mIoU apart. Both used training seed 0, so this is not a measurement of seed variance. The
+  proposed second seeds (about 6.3 GPU-hours) remain unrun.
+- **Experiment 3, overall:**
+  - **A:** some of the distilled information is in the student but not linearly readable from f(p).
+  - **B:** the student did not overfit the train scenes.
+  - **C:** a uniform camera average teaches as well as the learned attention, within what one seed can resolve.
+
 ### E3 results, Runs A and B (Kaggle T4, notebook 1 full run, finished 2026-11-18 06:27 UTC)
 (The first attempt failed in the clone cell: the GitHub token had expired. A new token in Kaggle Secrets fixed it.)
 - **Run A, all checks passed.**

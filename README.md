@@ -19,7 +19,7 @@ alone and concatenated with DINOv2 features lifted onto the points.
 much of Sonata's concatenation gain can a point-only student recover? A cross-attention teacher learns from multi-view
 DINOv2 features; Sonata is trained further as its point-only student and probed like the pilot's frozen Sonata.
 
-**Experiment 3, now** ([experiments/Experiment3_DistillationDiagnostics](experiments/Experiment3_DistillationDiagnostics/README.md)).
+**Experiment 3, done** ([experiments/Experiment3_DistillationDiagnostics](experiments/Experiment3_DistillationDiagnostics/README.md)).
 Where did the distilled image information go? It runs three diagnostics of Experiment 2's student:
 - probes on its head output;
 - its cosine to the targets on train vs val scenes;
@@ -37,7 +37,7 @@ higher-resolution cross-modal prediction from the DSLR images and dense laser sc
 | M2 Data + evaluation | data done and checked (250 scenes: 50 val + 200 train, DSLR and iPhone pools); official val ground truth pending |
 | Experiment 1 (pilot) | done 2026-10-26: `docs/pilot_concat.md` |
 | Experiment 2 (cross-attention teacher, point-only student) | full run done 2026-11-08: the student gains +1.91 [+0.83, +3.38] mIoU over frozen Sonata, 19 % of the concatenation gain (decisions.md E2 results) |
-| Experiment 3 (diagnostics of the Experiment 2 student) | code and CPU tests done 2026-11-12; Kaggle smoke runs next (decisions.md E3) |
+| Experiment 3 (diagnostics of the Experiment 2 student) | done 2026-11-30: head features reach 31 % of the gain; no overfitting; no evidence that learned attention beats a camera average (decisions.md E3 results) |
 | Pretraining phase | planned, not started |
 | Supervised PTv3 (old M3–M4) | postponed |
 | DITR reproduction (old M5–M6) | dropped |

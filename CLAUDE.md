@@ -18,13 +18,15 @@ Room", 3DV 2026) is related work only.
   probed on the pilot's terms against the pilot's frozen Sonata and Sonata + DINO rows. Outputs under
   `/kaggle/working/Experiment2_CrossAttention/`; report `reports/sonata_cross_attention_report.pdf`. Smoke run first;
   the student's trainable layers and step budget are recorded in its `config.json` before the full run (> 2 h: ask).
-- **Experiment 3, code done 2026-11-12** (`experiments/Experiment3_DistillationDiagnostics/`, decisions.md E3):
-  diagnostics of the Experiment 2 student. Run A probes the head output h(f(p)) and [f, h(f)]. Run B measures the
+- **Experiment 3, done 2026-11-30** (`experiments/Experiment3_DistillationDiagnostics/`, decisions.md E3 results):
+  A: head features add +1.14 [+0.37, +1.56] mIoU (31 % of the gain); B: no overfitting; C: no evidence that learned
+  attention beats the uniform camera average (−0.13 [−1.11, +0.76]).
+  Diagnostics of the Experiment 2 student. Run A probes the head output h(f(p)) and [f, h(f)]. Run B measures the
   cosine to the targets on train vs val scenes; it is the only use of val images and must never reach a probe. Run C
   trains a uniform-average-teacher student. Decision rules are in its `config.json`. Two notebooks, imported into the
-  pinned `pilot_01_encoders` (A+B) and `pilot_03_probes` (C). Outputs are under
-  `/kaggle/working/Experiment3_DistillationDiagnostics/`; the report is
-  `reports/distillation_diagnostics_report.pdf`. Smoke runs first. Run C's full run takes about 3.3 h: ask first.
+  pinned `pilot_01_encoders` (A+B, since renamed by the user) and `pilot_03_probes` (C); Experiment 2's full run is the
+  Kaggle notebook `exp2_cross_attention`. Outputs are under `/kaggle/working/Experiment3_DistillationDiagnostics/`;
+  the report is `reports/distillation_diagnostics_report.pdf`.
 - **Next phase (planned, do NOT start without the user):** continued pretraining from Sonata weights
   on ScanNet++ under a fixed GPU budget, comparing Concerto's cross-modal objective (control) with
   new objectives (likely higher-resolution cross-modal prediction using ScanNet++'s DSLR images and

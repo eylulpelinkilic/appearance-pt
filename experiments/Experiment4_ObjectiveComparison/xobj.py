@@ -22,7 +22,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from encoders import ENCODERS, PACKAGES, checkpoint, make_transform, seed_everything
+from encoders import ENCODERS, PACKAGES, checkpoint, load_encoder, make_transform, seed_everything
 from scenes import KEYS
 from stages import Stages
 from step3_student import Trainer, encode_train, load_sonata
@@ -64,8 +64,19 @@ def load_student_model(arm: dict, device: str):
 
 
 def encoder_state(model) -> dict:
-    """The state dict without the mask token: what the evaluation's plain Sonata loads (xdiag.build_student)."""
+    """The state dict without the mask token (the encoder that is evaluated; build_eval_student loads it)."""
     return {k: v for k, v in model.state_dict().items() if k != MASK_TOKEN}
+
+
+def build_eval_student(state: dict, device: str):
+    """The frozen student for evaluation: Experiment 3's build_student (the released Sonata, every encoder weight
+    loaded), except that the saved state has no mask token. The released sonata.pth carries one (the plain model has
+    embedding.mask_token; found in the first smoke run, 2026-12-03), which then stays sonata.pth's. It is unused here:
+    Sonata's Embedding reads it only when the point dict has a "mask" key, which evaluation never adds."""
+    model, _ = load_encoder("sonata", seed=0)
+    missing, unexpected = model.load_state_dict(state, strict=False)
+    assert set(missing) <= {MASK_TOKEN} and not unexpected, (missing, unexpected)
+    return model.requires_grad_(False).to(device).eval()
 
 
 # ---- masking -------------------------------------------------------------------------------------------------------

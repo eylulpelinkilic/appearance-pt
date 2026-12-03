@@ -7,6 +7,31 @@ Newest first. Each entry: what was decided, why, and what was verified (and how)
 
 ## 2026-12-01 — Experiment 4: which loss carries image information into a point-only encoder?
 
+### E4 smoke run, attempt 1 (Kaggle T4, notebook imported into the pinned P, 2026-12-03 from 11:11 UTC, commit `bcba4ed`)
+- **Environment:** the pinned image installed the wheelhouse. Two earlier attempts in a notebook on the latest image
+  had stopped at the install check (cu130 vs the wheels' cu128).
+- **Step 0:** B0 seed 0 was imported from Experiment 3's Run C: top-1 32.62, recovered share 0.181.
+- **Step 1 worked for B0 seed 1 and L seed 0:**
+  - differences from B0 as planned: none for B0, `center` and `head` for L;
+  - the first update changed an encoder parameter (`enc.enc4.block2.mlp.0.fc2.bias`; encoder gradient norm 0.29 and
+    0.33);
+  - 409,600 targets in 200 scenes, mean 530 and 490 targets per crop;
+  - 0.29 and 0.31 s/step over 12 steps; peak GPU 1.86 and 2.01 GB.
+  - CL, MG and K's step-1 logs were not seen: unverified.
+- **Step 2 failed for every run.** The strict load of the saved student into the released Sonata reported a missing
+  `embedding.mask_token`. Verified: the plain Sonata model has a mask token, and `encoders.load_encoder` loads
+  `sonata.pth` strictly, so the file carries a trained token. The design entry below assumed it did not.
+  - **Consequence:** CL and MG start from Sonata's trained mask token, not a zero one.
+- **Fix:**
+  - `xobj.build_eval_student` loads the saved encoder into the released Sonata, with only the mask token allowed to be
+    missing, so it keeps sonata.pth's token. The token is unused at evaluation: Sonata's `Embedding` reads it only when
+    the point dict has a `mask` key, which evaluation never adds. Every encoder weight is still loaded, and step 2's
+    hash check is unchanged.
+  - The CPU test's fake Sonata now has a mask token, as the real one does, and step 2 runs through
+    `build_eval_student`.
+  - The notebook's loop cell now prints the last 25 log lines of each failed run before `failed runs`.
+- Training and the decision rules are unchanged. The smoke run is repeated.
+
 ### E4. Design (user approved 2026-12-01; Claude doc "Deney 4 tasarımı"; code `experiments/Experiment4_ObjectiveComparison/`)
 - **Question:** at Experiment 2's budget, which loss best carries the image information into Sonata's own features f(p)?
 - **Setting:** Experiment 2's trainer and data. The target is the uniform camera average: Run C found no evidence that
@@ -21,7 +46,8 @@ Newest first. Each entry: what was decided, why, and what was verified (and how)
 - **Masking:** verified in Pointcept's Sonata and Concerto code (`sonata_v1m1_base.py` `generate_mask`; Concerto
   large-base config `mask_size` 0.1→0.4, `mask_ratio` 0.3→0.7, warm-up 5 %; Sonata's `Embedding` supports a mask
   token). The token is built with `custom_config mask_token=True` and loaded non-strictly. The student is saved
-  without the token, so the plain-Sonata evaluation loads it unchanged.
+  without the token. (Corrected 2026-12-03: the released Sonata has its own token, so evaluation loads the student
+  with only that token missing; see the smoke entry above.)
 - **Decision rules** (in `config.json` before any full run):
   - Main measure: probe on f(p) alone.
   - Round 1: seed 0 for every arm. The best two, and B0, get seed 1.

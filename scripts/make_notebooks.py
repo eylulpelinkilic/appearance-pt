@@ -141,7 +141,7 @@ print(f"{RUN}: {RUNS}")
 
 EXP4_LOOP = '''\
 # train and evaluate each run of this session; a failed run is reported and the next one still runs
-failed = []
+failed = {}
 for arm, seed in RUNS:
     try:
         run_logged([sys.executable, "-u", "experiments/Experiment4_ObjectiveComparison/step1_train.py", "--mode", RUN, "--arm", arm,
@@ -150,9 +150,12 @@ for arm, seed in RUNS:
                     "--seed", str(seed), "--pilot", PILOT], f"/kaggle/working/logs/exp4_eval_{arm}_s{seed}.log", cwd=CODE_DIR,
                    extra_env=EXP4_PYTHONPATH)
     except RuntimeError as e:
-        failed.append((arm, seed))
+        failed[(arm, seed)] = str(e).rsplit("see ", 1)[-1]
         print(f"!! {arm} seed {seed}: {e}; going on with the next run")
-print(f"failed runs: {failed or 'none'}")
+for (arm, seed), log in failed.items():  # each failed run's error, here at the end of the cell
+    print(f"\\n!! {arm} seed {seed} failed; the last lines of {log}:")
+    print("\\n".join(pathlib.Path(log).read_text().splitlines()[-25:]))
+print(f"failed runs: {sorted(failed) or 'none'}")
 '''
 
 EXP4_OUTPUTS = '''\

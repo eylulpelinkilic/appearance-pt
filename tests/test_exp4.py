@@ -103,9 +103,15 @@ def test_steps_0_to_3_on_synthetic_rooms(tmp_path, monkeypatch):
             return stages, None
         return stages, xobj.block_mask(torch.from_numpy(crop["coord"]).float(), mask[0], mask[1], torch.Generator().manual_seed(seed))
 
+    class TokenSonata(exp2_test.FakeSonata):  # the released Sonata has embedding.mask_token (first smoke run, 2026-12-03)
+        def __init__(self):
+            super().__init__()
+            self.embedding.mask_token = torch.nn.Parameter(torch.zeros(1, 16))
+
     monkeypatch.setattr(xobj, "encode_masked", fake_masked)
     monkeypatch.setattr(xobj, "load_student_model",
-                        lambda arm, device: (exp2_test.FakeSonata(), None, dict(mask_token="fake" if arm["mask"] else None)))
+                        lambda arm, device: (TokenSonata(), None, dict(mask_token="fake" if arm["mask"] else None)))
+    monkeypatch.setattr(xobj, "load_encoder", lambda name, seed=0: (TokenSonata(), None))  # what build_eval_student builds
     cfg = json.loads((HERE / "config.json").read_text())
     cfg["modes"]["smoke"].update(steps=6, probe_train_scenes=4, val_scenes=2,
                                  probe=dict(lrs=[0.01, 0.05], holdout=1, sweep_epochs=1, epochs=2, seeds=2, batch=256, points_per_scene=2000))
@@ -128,7 +134,6 @@ def test_steps_0_to_3_on_synthetic_rooms(tmp_path, monkeypatch):
     step2 = load_script("experiments/Experiment4_ObjectiveComparison/step2_evaluate.py")
     monkeypatch.setattr(sys.modules["xprobe"], "encode_scene", exp2_test.fake_encode_scene)
     monkeypatch.setattr(step2, "OfficialGT", exp2_test.e2e.FakeGT)
-    monkeypatch.setattr(step2, "build_student", exp3_test.build_student)
     monkeypatch.setattr(step2, "make_transform", lambda name: None)
     runs = [("B0", 1), ("L", 0), ("CL", 0), ("MG", 0), ("K", 0)]
     for arm, seed in runs:

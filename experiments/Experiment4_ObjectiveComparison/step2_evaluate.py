@@ -29,8 +29,8 @@ from encoders import attention_backend
 from official import OfficialGT
 from step4_evaluate import image_free_check
 from xattn import peak_gpu_gb, train_scenes, val_scenes
-from xdiag import build_student, class_iou, find_pilot, load_config, make_transform, sha256_state, stack_config
-from xobj import CONFIG, MASK_TOKEN, OUT, completed, run_name, write_json
+from xdiag import class_iou, find_pilot, load_config, make_transform, sha256_state, stack_config
+from xobj import CONFIG, MASK_TOKEN, OUT, build_eval_student, completed, run_name, write_json
 from xprobe import diff_of, evaluate_val, fit_configs, flat, row_of, train_features
 
 
@@ -89,7 +89,7 @@ def main() -> int:
     if not same:
         print(f"!! {name}: student.pth and checkpoint.pt hold different encoders")
         return 1
-    model, transform = build_student(saved["state_dict"], dev), make_transform("sonata")
+    model, transform = build_eval_student(saved["state_dict"], dev), make_transform("sonata")
     pilot = find_pilot(args.input, args.pilot)
     archives = {s: p[0] for s, p in find_scenes(args.input)["core"].items()}
     tscenes, vscenes = train_scenes(archives, run["probe_train_scenes"]), val_scenes(archives, run["val_scenes"])
